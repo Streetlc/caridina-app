@@ -478,7 +478,7 @@ function tasks(b){
   let secu=false;
   if(b.type!=='autre'&&b.setup){
     const A=age(b.setup),bo=(b.boosts||[]).filter(x=>!x.d||x.d>=b.setup),last=lastBoost(b),RD=base?cfg.reset:Math.round(pc.vie*30.44),RS=RD-(cfg.reset-cfg.resetSoon);
-    if(base&&last){const s=addD(last.d,7);if(!b.eau||b.eau<s){secu=true;const a=age(s);P('secu',a>=3?2:1,`Évacuer l'ammoniaque · ${last.t}, épuisette ${last.ep||'?'} du ${fmt(last.d)}`,a,a<0?s:null)}}
+    if(base&&last&&!last.bl){const s=addD(last.d,7);if(!b.eau||b.eau<s){secu=true;const a=age(s);P('secu',a>=3?2:1,`Évacuer l'ammoniaque · ${last.t}, épuisette ${last.ep||'?'} du ${fmt(last.d)}`,a,a<0?s:null)}}
     const nDated=(b.boosts||[]).filter(x=>x.d&&x.d>=b.setup).length;
     if(base&&last&&last.ep===1&&nDated===1&&!last.m){const s=addD(last.d,7),a=age(s);P('ep2',a>=3?2:1,`${last.t}, une semaine après l'épuisette 1${secu?" · après l'eau de sécurité":''}`,a,a<0?s:null)}
     else if(A>=RD)P('reset',2,`Sol de ${mo(A)} : reset conseillé`,A-RD);
@@ -781,7 +781,7 @@ function wordsToDigits(t){
   return t.replace(/\b(zero|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize)\b/g,m=>String(NUMU[m]))}
 function parseVoice(raw){
   const T=today();let t=wordsToDigits(normV(raw));const out=[],warn=[];
-  const cl=t.split(/\s*(?:[.;]|\bpuis\b|\bensuite\b|\bapres ca\b)\s*/).filter(Boolean);
+  const cl=t.split(/\s*(?:[.;]|\bpuis\b|\bensuite\b|\bapres ca\b|\bet (?=(?:j ai )?(?:nettoy|netoy|chang)))\s*/).filter(Boolean);
   let last=[];
   for(let c of cl){
     let d=tIso(),dl="aujourd'hui",m;
@@ -797,6 +797,7 @@ function parseVoice(raw){
     let ids=[],bm=c.match(/\bbacs?\b((?:\s+|,|\d+|\bet\b|\bau\b|\ba\b)*)/);
     if(/\btous les bacs\b/.test(c)){ids=bacs.filter(b=>!b.vide).map(b=>b.n);c=c.replace(/\btous les bacs\b/,' ')}
     else if(bm){const tk=bm[1].match(/\d+|\bet\b|\ba\b|\bau\b/g)||[];for(let i=0;i<tk.length;i++){if(/^\d+$/.test(tk[i])){const a=Number(tk[i]);if((tk[i+1]==='a'||tk[i+1]==='au')&&/^\d+$/.test(tk[i+2]||'')){const z=Number(tk[i+2]);for(let q=Math.min(a,z);q<=Math.max(a,z);q++)ids.push(q);i+=2}else ids.push(a)}}c=c.replace(bm[0],' ')}
+    if(!ids.length&&!bm&&(m=c.match(/\b(?:du|au)\s+(\d{1,2})\b/)))ids=[Number(m[1])];
     if(ids.length)last=ids;
     const acts=[],mortal=/\b(mort|morte|morts|mortes|mortalite|decede|decedee|decedes|cadavre|perdu|perdue)\b/.test(c);
     if(/\beau trouble\b/.test(c)){acts.push({k:'note',ex:{t:'Eau trouble'},l:'Eau trouble'});c=c.replace(/\beau trouble\b/,' ')}
@@ -806,7 +807,8 @@ function parseVoice(raw){
     const isReset=/\b(reset|resete\w*|reinitialis\w*|redemarr\w*|remis a neuf|remise a neuf|refait|nouveau sol|sol neuf|remplace le sol|change le sol)\b/.test(c);
     if(isReset)acts.push({k:'reset',ex:{base:soil||'Glasgarten'},l:'Reset du sol ('+(soil||'Glasgarten')+')'});
     else if(ep!=null||/\b(epuisettes?|boost\w*)\b/.test(c)){const nn=ep||1,tt=soil||cfg.boostSoil;acts.push({k:'boost',ex:{t:tt,ep:nn>=2?2:1,two:nn>=2,voice:1},l:'Boost '+tt+(nn>1?' ×'+nn:'')})}
-    if(/\b(eau|changement d eau)\b/.test(c)&&!/\bmue\b/.test(c)||/\b(change|changee?|chang[ée]s?)\b.*\beau\b/.test(c))acts.push({k:'eau',ex:{guard:true},l:"Changement d'eau"});
+    if(/\bnettoy\w*|\bnetoy\w*/.test(c)&&ids.length&&!/\b(mousses?|filtres?|bacteries?|siphon\w*)\b/.test(c))acts.push({k:'eau',ex:{guard:true},l:"Changement d'eau"});
+    else if(/\b(eau|changement d eau)\b/.test(c)&&!/\bmue\b/.test(c)||/\b(change|changee?|chang[ée]s?)\b.*\beau\b/.test(c))acts.push({k:'eau',ex:{guard:true},l:"Changement d'eau"});
     if(/\b(filtre|filtres|mousse|mousses)\b/.test(c))acts.push({k:'mousse',ex:{guard:true},l:'Filtre / mousses'});
     if(/\bbacteries?\b/.test(c))acts.push({k:'bact',ex:{guard:true},l:'Bactéries'});
     if(/\bsiphon\w*\b/.test(c))acts.push({k:'siphon',ex:{},l:'Siphon UGF'});
